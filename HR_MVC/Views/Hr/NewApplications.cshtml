@@ -1,0 +1,121 @@
+﻿@model List<HR_MVC.Models.JobApplicationViewModel>
+
+@{
+    ViewData["Title"] = "New Applications";
+}
+
+<div class="container mt-5">
+    <h2>New Applications</h2>
+
+    <table id="table" class="table table-bordered table-hover mt-3">
+        <thead class="table-dark">
+            <tr>
+                <th>Name</th>
+                <th>DOB</th>
+                <th>Email</th>
+                <th>Resume</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                // We give each row a unique ID (e.g., "row-10") so JS can find it
+                <tr id="row-@item.Id">
+                    <td>@item.Name</td>
+                    <td>@item.DOB.ToString("yyyy-MM-dd")</td>
+                    <td>@item.Email</td>
+                    <td>
+                        <a href="https://localhost:7232/Resumefile/@item.ResumeFileName"
+                           target="_blank" class="btn btn-sm btn-info">View Resume</a>
+                    </td>
+                    <td>
+                        <button onclick="selectCandidate(@item.Id)" class="btn btn-success btn-sm">Select</button>
+
+                        <button onclick="rejectCandidate(@item.Id)" class="btn btn-danger btn-sm">Reject</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    async function rejectCandidate(id) {
+        // 1. Confirm First
+        const result = await Swal.fire({
+            title: 'Reject Candidate?',
+            text: "This will send a rejection email.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            confirmButtonText: 'Yes, Reject'
+        });
+
+        if (!result.isConfirmed) return;
+
+        // 2. Show Loading
+        Swal.fire({ title: 'Processing...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        try {
+            // 3. Call MVC Controller
+            const response = await fetch('/Hr/RejectAction?id=' + id, { method: 'POST' });
+            const data = await response.json();
+
+            if (data.success) {
+                // 4. THE MAGIC: Remove the row from the screen
+                document.getElementById('row-' + id).remove();
+
+                Swal.fire('Rejected', 'Email sent and applicant removed.', 'success');
+            } else {
+                Swal.fire('Error', 'Something went wrong.', 'error');
+            }
+        } catch (error) {
+            Swal.fire('Error', 'Server error.', 'error');
+        }
+    }
+
+
+        // Function for SELECT Button
+    async function selectCandidate(id) {
+        // 1. Confirm Dialog
+        const result = await Swal.fire({
+            title: 'Shortlist this Candidate?',
+            text: "This will move them to L1 list and send an email.",
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#198754', // Green color
+            confirmButtonText: 'Yes, Shortlist'
+        });
+
+        if (!result.isConfirmed) return;
+
+        // 2. Show Loading Spinner
+        Swal.fire({ title: 'Processing...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        try {
+            // 3. Call the MVC Controller
+            const response = await fetch('/Hr/SelectAction?id=' + id, { method: 'POST' });
+            const data = await response.json();
+
+            if (data.success) {
+                // 4. THE VISUAL ERASE: Remove the row from the table immediately
+                document.getElementById('row-' + id).remove();
+
+                Swal.fire('Shortlisted!', 'Candidate moved to L1 Interview list.', 'success');
+            } else {
+                Swal.fire('Error', 'Failed to update status.', 'error');
+            }
+        } catch (error) {
+            Swal.fire('Error', 'Server connection failed.', 'error');
+        }
+    }
+
+</script>
+@section Scripts
+{
+    <script>
+        $('.table').DataTable();
+    </script>
+}

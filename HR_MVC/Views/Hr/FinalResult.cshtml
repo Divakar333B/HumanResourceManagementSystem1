@@ -1,0 +1,203 @@
+﻿@model List<HR_MVC.Models.FinalRoundViewModel>
+@{
+    ViewData["Title"] = "Final HR Selection";
+}
+
+<div class="container mt-5">
+    <h2><i class="bi bi-trophy-fill text-warning me-2"></i>Final HR Selection</h2>
+
+    <table class="table table-bordered align-middle mt-4 shadow-sm">
+        <thead class="bg-dark text-white text-center">
+            <tr>
+                <th rowspan="2" class="align-middle">Candidate</th>
+                <th colspan="2">Level 1 (Tech)</th>
+                <th colspan="2">Level 2 (Manager)</th>
+                <th rowspan="2" class="align-middle" style="width: 150px;">Fix LPA</th>
+                <th rowspan="2" class="align-middle" style="min-width: 200px;">Decisions</th>
+            </tr>
+            <tr class="small text-uppercase">
+                <th>Interviewer</th>
+                <th>Feedback</th>
+                <th>Interviewer</th>
+                <th>Feedback</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr id="row-@item.ApplicantId">
+                    <td class="fw-bold">
+                        @item.Name <br>
+                        <span class="badge bg-light text-dark fw-normal border">@item.DOB.ToString("dd-MMM-yyyy")</span>
+                    </td>
+
+                    <td class="text-secondary">@item.L1Interviewer</td>
+                    <td><span class="badge bg-info text-dark">@item.L1Feedback</span></td>
+
+                    <td class="text-primary fw-bold">@item.L2Interviewer</td>
+                    <td><span class="badge bg-primary">@item.L2Feedback</span></td>
+
+                    <td>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" step="0.1" class="form-control fw-bold"
+                                   id="lpa-@item.ApplicantId"
+                                   value="@item.CurrentLPA"
+                                   placeholder="0.0"
+                                   onchange="saveDraftLpa(@item.ApplicantId)">
+                        </div>
+                        <small class="text-muted" id="status-@item.ApplicantId">
+                            @(item.CurrentLPA > 0 ? "Saved" : "Enter Value")
+                        </small>
+                    </td>
+
+                    <td class="text-center">
+                        <button class="btn btn-success btn-sm w-100 mb-1" onclick="sendOffer(@item.ApplicantId)">
+                            <i class="bi bi-envelope-check"></i> Send Offer
+                        </button>
+
+                        <button class="btn btn-danger btn-sm w-100" onclick="rejectFinal(@item.ApplicantId)">
+                            <i class="bi bi-x-circle"></i> Reject
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    // 1. Auto-Save LPA when HR types
+    async function saveDraftLpa(id) {
+        const input = document.getElementById('lpa-' + id);
+        const lpaValue = input.value;
+        const statusTxt = document.getElementById('status-' + id);
+
+        if (lpaValue <= 0) return;
+
+        statusTxt.innerHTML = '<span class="text-warning">Saving...</span>';
+
+        try {
+            const res = await fetch(`/Hr/SaveLpaAction?id=${id}&lpa=${lpaValue}`, { method: 'POST' });
+            if (res.ok) {
+                statusTxt.innerHTML = '<span class="text-success"><i class="bi bi-check"></i> Saved</span>';
+            } else {
+                statusTxt.innerHTML = '<span class="text-danger">Error</span>';
+            }
+        } catch (e) { console.error(e); }
+    }
+
+    // 2. SEND OFFER (Real Logic)
+    async function sendOffer(id) {
+        // Get the LPA value from the input box
+        const lpaInput = document.getElementById('lpa-' + id);
+        const lpaVal = lpaInput.value;
+
+        // Validation: Cannot send offer if LPA is 0 or empty
+        if (!lpaVal || lpaVal <= 0) {
+            Swal.fire('Missing LPA', 'Please enter the LPA amount (e.g., 5.5) before sending the offer.', 'warning');
+            return;
+        }
+
+        // Confirmation Popup with Math Preview
+        const gross = (lpaVal * 100000) / 12;
+
+        const confirm = await Swal.fire({
+            title: 'Send Official Offer?',
+            html: `You are offering <b>₹${lpaVal} Lakhs PA</b>.<br>
+                   This will calculate the full salary breakdown (Basic, HRA, PF) and email the candidate.<br><br>
+                   <small class='text-muted'>Approx Monthly Gross: ₹${Math.round(gross).toLocaleString()}</small>`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Send Offer',
+            confirmButtonColor: '#198754'
+        });
+
+        if (!confirm.isConfirmed) return;
+
+        // Show Loading Spinner
+        Swal.fire({
+            title: 'Generating Offer...',
+            text: 'Calculating Tax, PF, and sending email...',
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading()
+        });
+
+        try {
+            // Call the MVC Controller
+            const res = await fetch(`/Hr/SendOfferAction?id=${id}&lpa=${lpaVal}`, { method: 'POST' });
+
+            if (res.ok) {
+                Swal.fire('Offer Sent!', 'The official offer letter has been emailed.', 'success')
+                    .then(() => {
+                        // Success UI Update
+                        const row = document.getElementById('row-' + id);
+                        row.style.backgroundColor = '#d1e7dd'; // Turn row Light Green
+
+                        const btn = row.querySelector('.btn-success');
+                        btn.disabled = true;
+                        btn.innerHTML = '<i class="bi bi-check-all"></i> Offer Sent';
+
+                        // Remove Reject Button
+                        const rejectBtn = row.querySelector('.btn-danger');
+                        if (rejectBtn) rejectBtn.remove();
+
+                        // Lock the Input box
+                        lpaInput.disabled = true;
+                    });
+            } else {
+                // Handle Errors
+                const data = await res.json();
+                let msg = "Failed to send offer.";
+                try {
+                    msg = JSON.parse(data.detail).message || msg;
+                } catch (e) { }
+
+                Swal.fire('Error', msg, 'error');
+            }
+        } catch (e) {
+            console.error(e);
+            Swal.fire('Error', 'Server Error. Check console logs.', 'error');
+        }
+    }
+
+    // 3. REJECT FINAL (Real Logic)
+    async function rejectFinal(id) {
+        // Confirm Dialog
+        const confirm = await Swal.fire({
+            title: 'Confirm Final Rejection',
+            text: "This is the final stage. The candidate will receive a polite rejection email.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Reject',
+            confirmButtonColor: '#dc3545'
+        });
+
+        if (!confirm.isConfirmed) return;
+
+        // Show Loading
+        Swal.fire({
+            title: 'Processing...',
+            text: 'Sending rejection email...',
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading()
+        });
+
+        try {
+            // Call the MVC Controller
+            const res = await fetch(`/Hr/RejectFinalAction?id=${id}`, { method: 'POST' });
+
+            if (res.ok) {
+                // Success! Remove the row
+                document.getElementById('row-' + id).remove();
+                Swal.fire('Rejected', 'Rejection email sent successfully.', 'success');
+            } else {
+                Swal.fire('Error', 'Failed to reject candidate.', 'error');
+            }
+        } catch (e) {
+            console.error(e);
+            Swal.fire('Error', 'Server Error', 'error');
+        }
+    }
+</script>

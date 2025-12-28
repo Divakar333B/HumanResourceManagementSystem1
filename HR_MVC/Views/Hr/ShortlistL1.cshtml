@@ -1,0 +1,316 @@
+﻿@model List<HR_MVC.Models.JobApplicationViewModel>
+@{
+    ViewData["Title"] = "Shortlist L1";
+}
+
+<div class="container mt-5">
+    <h2>Shortlist L1 Candidates</h2>
+    <table id="table" class="table table-bordered align-middle mt-3">
+        <thead class="table-dark">
+            <tr>
+                <th>Name</th>
+                <th>Interviewer</th>
+                <th>Feedback / Rating</th>
+                <th style="min-width: 280px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr id="row-@item.Id">
+                    <td>
+                        <div class="fw-bold">@item.Name</div>
+                        <small class="text-muted">@item.Email</small>
+                    </td>
+
+                    <td>
+                        <select class="form-select form-select-sm" id="interviewer-@item.Id"
+                                @(User.IsInRole("HR") && item.Status != "L1 Scheduled" ? "" : "disabled")>
+                            <option value="" selected disabled>Select TM</option>
+                            <option value="TM1">TM1</option>
+                            <option value="TM2">TM2</option>
+                        </select>
+
+                        @if (item.Status == "L1 Scheduled")
+                        {
+                            <div class="mt-1"><span class="badge bg-secondary">Scheduled</span></div>
+                        }
+                    </td>
+
+                    <td class="text-center">
+                        @if (item.L1Rating == "Pending")
+                        {
+                            <span class="text-muted fst-italic">Waiting...</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-info text-dark">@item.L1Rating</span>
+                        }
+                    </td>
+
+                    <td>
+                        @* ============================================= *@
+                        @* 🔒 SECURITY CHECK: SCHEDULE BUTTON (HR ONLY) *@
+                        @* ============================================= *@
+                        @if (User.IsInRole("HR"))
+                        {
+                            @if (item.Status != "L1 Scheduled")
+                            {
+                                <button onclick="scheduleInterview(@item.Id)" class="btn btn-primary btn-sm mb-1">
+                                    <i class="bi bi-calendar-event"></i> Schedule
+                                </button>
+                            }
+                            else
+                            {
+                                <button class="btn btn-secondary btn-sm mb-1" disabled>
+                                    <i class="bi bi-check2-all"></i> Scheduled
+                                </button>
+                            }
+                        }
+
+                        @* ============================================= *@
+                        @* 🔓 OPEN ACCESS: FEEDBACK BUTTON (EVERYONE)   *@
+                        @* ============================================= *@
+                        <button onclick="giveFeedback(@item.Id, '@item.Name')" class="btn btn-warning btn-sm mb-1 text-dark">
+                            <i class="bi bi-star"></i> Rate
+                        </button>
+
+                        @* ============================================= *@
+                        @* 🔒 SECURITY CHECK: REJECT BUTTON (HR ONLY)   *@
+                        @* ============================================= *@
+                        @if (User.IsInRole("HR"))
+                        {
+                            <button onclick="rejectL1Candidate(@item.Id)" class="btn btn-danger btn-sm mb-1">
+                                <i class="bi bi-x"></i> Reject
+                            </button>
+                        }
+
+                        @* ============================================= *@
+                        @* 🔒 SECURITY CHECK: PROMOTE BUTTON (HR ONLY)  *@
+                        @* ============================================= *@
+                        @if (User.IsInRole("HR") && item.L1Rating != "Pending")
+                        {
+                            <button onclick="promoteToL2(@item.Id)" class="btn btn-success btn-sm w-100 mt-1">
+                                <i class="bi bi-arrow-up-circle"></i> <b>Move to L2 List</b>
+                            </button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+       async function scheduleInterview(id) {
+        // 1. Get Dropdown Value
+        const dropdown = document.getElementById('interviewer-' + id);
+        const tmValue = dropdown.value;
+
+        if (!tmValue) {
+            Swal.fire('Required', 'Please select TM1 or TM2 first.', 'warning');
+            return;
+        }
+
+        // 2. Confirm
+        const confirm = await Swal.fire({
+            title: 'Confirm Schedule',
+            text: `Assign ${tmValue} to this candidate? Emails will be sent.`,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Send Emails',
+            confirmButtonColor: '#198754'
+        });
+
+        if (!confirm.isConfirmed) return;
+
+        Swal.fire({ title: 'Scheduling...', didOpen: () => Swal.showLoading() });
+
+        try {
+            // 3. Send to Backend
+            const payload = { ApplicantId: id, InterviewerName: tmValue };
+
+            const res = await fetch('/Hr/ScheduleAction', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+                Swal.fire('Success', 'Emails Sent!', 'success');
+
+                // ---------------------------------------------------------
+                // 👇 THE FIX IS HERE 👇
+                // DO NOT REMOVE THE ROW. Just disable the button.
+                // ---------------------------------------------------------
+
+                // 1. Find the Select button inside this specific row
+                const row = document.getElementById('row-' + id);
+
+                // Look for the green 'Select' button inside this row
+                // (Assuming it has class 'btn-success')
+                const selectBtn = row.querySelector('.btn-success');
+
+                if (selectBtn) {
+                    // Change text to 'Scheduled'
+                    selectBtn.innerHTML = '<i class="bi bi-check-circle"></i> Scheduled';
+
+                    // Turn it Grey
+                    selectBtn.classList.remove('btn-success');
+                    selectBtn.classList.add('btn-secondary');
+
+                    // Make it unclickable
+                    selectBtn.disabled = true;
+                }
+
+                // Also disable the dropdown so they can't change the interviewer
+                dropdown.disabled = true;
+
+            } else {
+                // Parse error message
+                let msg = "Error";
+                try { msg = JSON.parse(data.detail).message; } catch {}
+                Swal.fire('Error', msg, 'error');
+            }
+        } catch (err) {
+            console.error(err);
+            Swal.fire('Error', 'Server Error', 'error');
+        }
+    }
+
+
+    async function rejectL1Candidate(id) {
+        // 1. Confirmation Dialog
+        const result = await Swal.fire({
+            title: 'Reject Candidate?',
+            text: "This will mark them as Rejected and send a polite email.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33', // Red color for danger
+            confirmButtonText: 'Yes, Reject'
+        });
+
+        if (!result.isConfirmed) return;
+
+        // 2. Show Loading
+        Swal.fire({
+            title: 'Processing...',
+            text: 'Sending rejection email...',
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading()
+        });
+
+        try {
+            // 3. Call MVC Controller
+            const response = await fetch('/Hr/RejectL1Action?id=' + id, { method: 'POST' });
+            const data = await response.json();
+
+            if (data.success) {
+                // 4. VISUAL REMOVAL: Remove the row from the table
+                document.getElementById('row-' + id).remove();
+
+                Swal.fire('Rejected', 'Rejection email sent successfully.', 'success');
+            } else {
+                Swal.fire('Error', 'Failed to update status.', 'error');
+            }
+        } catch (error) {
+            console.error(error);
+            Swal.fire('Error', 'Server connection failed.', 'error');
+        }
+    }
+
+</script>
+
+
+<script>
+    async function giveFeedback(id, name) {
+        // 1. Show Dropdown Popup using SweetAlert
+        const { value: rating } = await Swal.fire({
+            title: `Feedback for ${name}`,
+            text: 'How did the candidate perform?',
+            input: 'select',
+            inputOptions: {
+                'Excellent': 'Excellent',
+                'Better': 'Better',
+                'Good': 'Good',
+                'Ok': 'Ok',
+                'Poor': 'Poor' // Added Poor just in case
+            },
+            inputPlaceholder: 'Select a rating',
+            showCancelButton: true,
+            confirmButtonText: 'Save Rating',
+            confirmButtonColor: '#ffc107', // Yellow/Orange
+            cancelButtonColor: '#6c757d'
+        });
+
+        if (rating) {
+            // 2. Send to Backend
+            Swal.fire({ title: 'Saving...', didOpen: () => Swal.showLoading() });
+
+            try {
+                const payload = { ApplicantId: id, Rating: rating };
+
+                const response = await fetch('/Hr/FeedbackAction', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    Swal.fire('Saved!', `Rated as: ${rating}`, 'success');
+                } else {
+                    Swal.fire('Error', 'Could not save feedback. Did you schedule the interview first?', 'error');
+                }
+            } catch (err) {
+                Swal.fire('Error', 'Server Error', 'error');
+            }
+        }
+    }
+</script>
+
+
+
+<script>
+    // ... (Keep your existing Schedule, Feedback, and Reject scripts) ...
+
+    // 👇 NEW SCRIPT FOR PROMOTE
+    async function promoteToL2(id) {
+        const confirm = await Swal.fire({
+            title: 'Promote to L2?',
+            text: "This candidate will be moved to the Level 2 Shortlist.",
+            icon: 'success',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Promote',
+            confirmButtonColor: '#198754'
+        });
+
+        if (!confirm.isConfirmed) return;
+
+        Swal.fire({ title: 'Promoting...', didOpen: () => Swal.showLoading() });
+
+        try {
+            const res = await fetch('/Hr/PromoteToL2Action?id=' + id, { method: 'POST' });
+            const data = await res.json();
+
+            if (res.ok) {
+                document.getElementById('row-' + id).remove();
+                Swal.fire('Promoted!', 'Candidate moved to L2 List.', 'success');
+            } else {
+                let msg = "Error";
+                try { msg = JSON.parse(data.detail).message; } catch {}
+                Swal.fire('Cannot Promote', msg, 'error');
+            }
+        } catch (err) {
+            Swal.fire('Error', 'Server Error', 'error');
+        }
+    }
+</script>
+@section Scripts
+{
+    <script>
+        $('.table').DataTable();
+    </script>
+}

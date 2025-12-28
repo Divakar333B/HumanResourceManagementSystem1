@@ -1,0 +1,319 @@
+﻿@model HR_MVC.Models.JobApplicationViewModel
+
+@{
+    ViewData["Title"] = "Apply for Job";
+}
+
+<!-- CSS & Fonts -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<style>
+    body {
+        font-family: 'Poppins', sans-serif;
+        background-color: #f0f2f5; /* Soft grey background */
+    }
+
+    /* Card Styling */
+    .application-card {
+        border: none;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+        background: #fff;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    /* Header Gradient */
+    .card-header-custom {
+        background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+        color: white;
+        padding: 40px 30px;
+        text-align: center;
+        position: relative;
+    }
+
+    .header-icon {
+        background: rgba(255,255,255,0.2);
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        margin-bottom: 15px;
+    }
+
+    /* Form Inputs */
+    .form-floating > label {
+        color: #6c757d;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+    }
+
+    /* File Upload Area */
+    .file-upload-box {
+        border: 2px dashed #ced4da;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        background: #f8f9fa;
+        transition: all 0.3s;
+    }
+
+        .file-upload-box:hover {
+            border-color: #0d6efd;
+            background: #f1f7ff;
+        }
+
+    /* Submit Button */
+    .btn-submit {
+        background: #0d6efd;
+        color: white;
+        font-weight: 600;
+        padding: 14px 30px;
+        border-radius: 50px;
+        border: none;
+        width: 100%;
+        font-size: 1.1rem;
+        transition: transform 0.2s;
+        box-shadow: 0 4px 15px rgba(13, 110, 253, 0.3);
+    }
+
+        .btn-submit:hover {
+            background: #0b5ed7;
+            transform: translateY(-2px);
+            color: white;
+        }
+</style>
+
+<div class="container py-5">
+    <div class="application-card">
+
+        <!-- Header Section -->
+        <div class="card-header-custom">
+            <div class="header-icon">
+                <i class="fa-solid fa-briefcase"></i>
+            </div>
+            <h2 class="fw-bold mb-1">Job Application</h2>
+            <p class="mb-0 opacity-75">Join our team! Please fill in your details below.</p>
+        </div>
+
+        <!-- Form Body -->
+        <div class="card-body p-4 p-md-5">
+            <form id="jobForm" enctype="multipart/form-data" method="post">
+
+                <!-- Section 1: Personal Info -->
+                <h6 class="text-primary fw-bold text-uppercase mb-3"><i class="fa-solid fa-user me-2"></i>Personal Details</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" name="Name" id="forName" placeholder="Full Name" required />
+                            <label for="forName">Full Name</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <input type="date" class="form-control" name="Dob" id="forDob" required />
+                            <label for="forDob">Date of Birth</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <input type="email" class="form-control" name="Email" id="emailField" placeholder="name@example.com" required />
+                            <label for="emailField">Email Address</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <select class="form-select" name="Gender" id="forGender" required>
+                                <option value="" disabled selected>Select Gender</option>
+                                <option>Male</option>
+                                <option>Female</option>
+                                <option>Others</option>
+                            </select>
+                            <label for="forGender">Gender</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Professional Info -->
+                <h6 class="text-primary fw-bold text-uppercase mb-3"><i class="fa-solid fa-graduation-cap me-2"></i>Qualification</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <select class="form-select" name="ExperienceType" id="forExp">
+                                <option value="Fresher">Yes, I am a Fresher</option>
+                                <option value="Experienced">No, I have Experience</option>
+                            </select>
+                            <label for="forExp">Are you a Fresher?</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <input type="number" class="form-control" name="PassOutYear" id="forYear" placeholder="2023" required />
+                            <label for="forYear">Passout Year</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Upload -->
+                <h6 class="text-primary fw-bold text-uppercase mb-3"><i class="fa-solid fa-cloud-arrow-up me-2"></i>Resume</h6>
+                <div class="mb-4">
+                    <div class="file-upload-box">
+                        <i class="fa-regular fa-file-pdf fa-2x text-secondary mb-2"></i>
+                        <p class="small text-muted mb-2">Upload your resume (PDF, DOC, DOCX)</p>
+                        <input type="file" class="form-control" name="Resume" id="resumeInput" accept=".pdf,.doc,.docx" required />
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="mt-4">
+                    <button type="button" id="submitBtn" class="btn-submit" onclick="startSubmission()">
+                        Submit Application <i class="fa-solid fa-paper-plane ms-2"></i>
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <div class="text-center mt-4">
+        <a href="/" class="text-decoration-none text-secondary"><i class="fa-solid fa-arrow-left me-1"></i> Back to Home</a>
+    </div>
+</div>
+
+<script>
+    async function startSubmission() {
+        const formEl = document.getElementById("jobForm");
+
+        // Basic HTML5 Validation check before JS logic
+        if (!formEl.checkValidity()) {
+            formEl.reportValidity();
+            return;
+        }
+        
+        const fd = new FormData(formEl);
+
+        const model = {
+            name: fd.get("Name"),
+            dob: fd.get("Dob"),
+            email: fd.get("Email"),
+            gender: fd.get("Gender"),
+            experienceType: fd.get("ExperienceType"),
+            passOutYear: parseInt(fd.get("PassOutYear") || "0")
+        };
+
+        // Disable button to prevent double click
+        const btn = document.getElementById("submitBtn");
+        const originalText = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Processing...';
+
+        try {
+            const res = await fetch('/Application/SendOtp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(model)
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(()=>null);
+                Swal.fire('Error', err?.message || 'Failed to request OTP', 'error');
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                return;
+            }
+
+            Swal.fire('OTP Sent', 'OTP has been sent to your email. Please enter it.', 'success');
+
+            const { value: userOtp } = await Swal.fire({
+                title: 'Enter OTP',
+                input: 'text',
+                inputPlaceholder: 'Enter the 6-digit OTP',
+                showCancelButton: true,
+                confirmButtonText: 'Verify',
+                inputValidator: (value) => {
+                    if (!value) return 'Please enter OTP';
+                    if (value.length < 6) return 'OTP must be 6 digits';
+                }
+            });
+
+            if (!userOtp) {
+                // Cancelled
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                return;
+            }
+
+            // Verify OTP by calling MVC VerifyOtp action
+            const verifyRes = await fetch('/Application/VerifyOtp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: model.email, otp: userOtp })
+            });
+
+            const verifyJson = await verifyRes.json();
+
+            if (!verifyRes.ok || !verifyJson?.success) {
+                Swal.fire('Invalid OTP', 'The OTP you entered is invalid or expired.', 'error');
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                return;
+            }
+
+            // OTP verified — upload the form
+            await uploadForm();
+
+        } catch (err) {
+            console.error(err);
+            Swal.fire('Error', 'Something went wrong. Please try again.', 'error');
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+    }
+
+
+    async function uploadForm() {
+        const formEl = document.getElementById("jobForm");
+        const fd = new FormData(formEl);
+
+        try {
+            const res = await fetch('/Application/Submit', {
+                method: 'POST',
+                body: fd
+            });
+
+            if (res.ok) {
+                Swal.fire('Success', 'Application submitted successfully!', 'success')
+                    .then(() => {
+                        window.location.href = '/Application/Success';
+                    });
+            } else {
+                const j = await res.json().catch(()=>null);
+                Swal.fire('Error', j?.detail || 'Submission failed', 'error');
+
+                // Re-enable button if upload fails
+                const btn = document.getElementById("submitBtn");
+                btn.disabled = false;
+                btn.innerHTML = 'Submit Application <i class="fa-solid fa-paper-plane ms-2"></i>';
+            }
+        } catch (err) {
+            console.error(err);
+            Swal.fire('Error', 'Submission failed', 'error');
+
+            // Re-enable button
+            const btn = document.getElementById("submitBtn");
+            btn.disabled = false;
+            btn.innerHTML = 'Submit Application <i class="fa-solid fa-paper-plane ms-2"></i>';
+        }
+    }
+</script>
+

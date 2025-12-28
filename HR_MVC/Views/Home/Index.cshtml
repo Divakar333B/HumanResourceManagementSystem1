@@ -1,0 +1,216 @@
+﻿@{
+    ViewData["Title"] = "Welcome";
+}
+
+<style>
+    /* --- Glassmorphism Theme Variables --- */
+    :root {
+        --glass-bg: rgba(255, 255, 255, 0.7);
+        --glass-border: rgba(255, 255, 255, 0.5);
+        --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    body {
+        /* Animated Gradient Background */
+        background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+        background-size: 400% 400%;
+        animation: gradientBG 15s ease infinite;
+        min-height: 100vh;
+    }
+
+    /* FIX: Use @@ for CSS keyframes in Razor to prevent syntax errors */
+    @@keyframes gradientBG {
+        0% {
+            background-position: 0% 50%;
+        }
+
+        50% {
+            background-position: 100% 50%;
+        }
+
+        100% {
+            background-position: 0% 50%;
+        }
+    }
+
+    /* Main Container Wrapper to center content vertically */
+    .main-wrapper {
+        padding: 60px 0;
+    }
+
+    /* --- Glass Cards --- */
+    .glass-card {
+        background: var(--glass-bg);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border-radius: 20px;
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--glass-shadow);
+        padding: 40px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        height: 100%;
+        text-align: center;
+    }
+
+        .glass-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 40px 0 rgba(31, 38, 135, 0.25);
+            background: rgba(255, 255, 255, 0.85); /* Lighter on hover */
+        }
+
+    /* Typography */
+    .hero-title {
+        font-weight: 900;
+        color: white;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        font-size: 3.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .hero-lead {
+        color: rgba(255, 255, 255, 0.95);
+        font-size: 1.3rem;
+        font-weight: 500;
+        margin-bottom: 3rem;
+    }
+
+    /* Icons */
+    .icon-box {
+        width: 90px;
+        height: 90px;
+        background: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 25px;
+        font-size: 2.5rem;
+        color: #4a4a4a;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+    }
+
+    .glass-card:hover .icon-box {
+        transform: scale(1.1) rotate(5deg);
+    }
+
+    .candidate-icon {
+        color: #e73c7e;
+    }
+
+    .hr-icon {
+        color: #23a6d5;
+    }
+
+    /* Buttons */
+    .btn-glass {
+        background: #1e293b;
+        color: white;
+        border: none;
+        padding: 12px 35px;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 1.1rem;
+        transition: all 0.3s;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+        .btn-glass:hover {
+            background: black;
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+    /* Features Grid at bottom */
+    .features-glass {
+        background: rgba(0, 0, 0, 0.2);
+        backdrop-filter: blur(5px);
+        border-radius: 15px;
+        padding: 30px;
+        margin-top: 60px;
+        color: white;
+    }
+
+    .feature-item i {
+        font-size: 2rem;
+        margin-bottom: 15px;
+        opacity: 0.9;
+    }
+</style>
+
+<div class="main-wrapper">
+    <div class="container">
+
+        <!-- Hero Text -->
+        <div class="text-center mb-5">
+            <h1 class="hero-title">Welcome to FutureHR</h1>
+            <p class="hero-lead">The all-in-one platform for smarter recruitment and talent management.</p>
+        </div>
+
+        <!-- Dual Cards Selection -->
+        <div class="row justify-content-center g-5">
+
+            <!-- Candidate Card -->
+            <div class="col-md-5 col-lg-4">
+                <a asp-controller="Application" asp-action="JobForm" class="text-decoration-none text-dark">
+                    <div class="glass-card">
+                        <div class="icon-box candidate-icon">
+                            <i class="fa-solid fa-user-astronaut"></i>
+                        </div>
+                        <h2 class="fw-bold mb-3">Candidate</h2>
+                        <p class="text-muted mb-4">
+                            Search for jobs, submit your application, and track your interview progress in real-time.
+                        </p>
+                        <button class="btn btn-glass">
+                            Apply Now <i class="fa-solid fa-arrow-right ms-2"></i>
+                        </button>
+                    </div>
+                </a>
+            </div>
+
+            <!-- HR Manager Card -->
+            <div class="col-md-5 col-lg-4">
+                <a asp-controller="Account" asp-action="Login" class="text-decoration-none text-dark">
+                    <div class="glass-card">
+                        <div class="icon-box hr-icon">
+                            <i class="fa-solid fa-rocket"></i>
+                        </div>
+                        <h2 class="fw-bold mb-3">HR Portal</h2>
+                        <p class="text-muted mb-4">
+                            Manage the hiring pipeline, screen candidates, schedule interviews, and send offers.
+                        </p>
+                        <button class="btn btn-glass">
+                            Login <i class="fa-solid fa-lock ms-2"></i>
+                        </button>
+                    </div>
+                </a>
+            </div>
+
+        </div>
+
+        <!-- Features Strip -->
+        <div class="features-glass">
+            <div class="row text-center">
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <i class="fa-solid fa-bolt"></i>
+                    <h5 class="fw-bold">Fast Screening</h5>
+                    <p class="small mb-0">Automated L1 & L2 workflows.</p>
+                </div>
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <h5 class="fw-bold">Secure Data</h5>
+                    <p class="small mb-0">Role-based access control.</p>
+                </div>
+                <div class="col-md-4">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <h5 class="fw-bold">Instant Offers</h5>
+                    <p class="small mb-0">Generate offer letters via email.</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+

@@ -1,0 +1,140 @@
+﻿@{
+    ViewData["Title"] = "HR Dashboard";
+}
+
+<style>
+    .dashboard-container {
+        padding: 40px;
+    }
+
+    .stat-card {
+        border: none;
+        border-radius: 15px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        color: white;
+        text-align: center;
+        padding: 30px 20px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        text-decoration: none;
+        display: block;
+    }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            color: white;
+        }
+
+    .icon-box {
+        font-size: 2.5rem;
+        margin-bottom: 15px;
+    }
+
+    .stat-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+    }
+
+    /* Colors for specific buttons */
+    .bg-new {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+    }
+
+    .bg-l1 {
+        background: linear-gradient(135deg, #11998e, #38ef7d);
+    }
+
+    .bg-l2 {
+        background: linear-gradient(135deg, #FF8008, #FFC837);
+    }
+
+    .bg-final {
+        background: linear-gradient(135deg, #00b09b, #96c93d);
+    }
+
+    .bg-reject {
+        background: linear-gradient(135deg, #ff416c, #ff4b2b);
+    }
+</style>
+
+@{
+    ViewData["Title"] = "HR Dashboard";
+}
+
+<div class="container dashboard-container">
+    <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h2 class="fw-bold text-dark">
+                @if (User.IsInRole("TeamLeader"))
+                {
+                    <span>Team Leader Dashboard</span>
+                }
+                else if (User.IsInRole("ProjectManager"))
+                {
+
+                    <span>Project Manager Dashboard</span>
+                }
+                else
+                {
+
+                    <span>HR Dashboard</span>
+                }
+            </h2>
+        </div>
+    </div>
+
+    <div class="row g-4 justify-content-center">
+
+        @if (User.IsInRole("HR"))
+        {
+            <div class="col-md-4 col-lg-2">
+                <a asp-controller="Hr" asp-action="NewApplications" class="stat-card bg-new">
+                    <div class="icon-box"><i class="bi bi-file-earmark-person"></i></div>
+                    <div class="stat-title">New Applications</div>
+                </a>
+            </div>
+        }
+
+        @if (User.IsInRole("HR") || User.IsInRole("TeamLeader"))
+        {
+            <div class="col-md-4 col-lg-2">
+                <a asp-controller="Hr" asp-action="ShortlistL1" class="stat-card bg-l1">
+                    <div class="icon-box"><i class="bi bi-person-check"></i></div>
+                    <div class="stat-title">Shortlist L1</div>
+                </a>
+            </div>
+        }
+
+        @if (User.IsInRole("HR") || User.IsInRole("ProjectManager"))
+        {
+            <div class="col-md-4 col-lg-2">
+                <a asp-controller="Hr" asp-action="ShortlistL2" class="stat-card bg-l2">
+                    <div class="icon-box"><i class="bi bi-people"></i></div>
+                    <div class="stat-title">Shortlist L2</div>
+                </a>
+            </div>
+        }
+
+        @if (User.IsInRole("HR"))
+        {
+            <div class="col-md-4 col-lg-2">
+                <a asp-controller="Hr" asp-action="FinalResult" class="stat-card bg-final">
+                    <div class="icon-box"><i class="bi bi-trophy"></i></div>
+                    <div class="stat-title">Final Result</div>
+                </a>
+            </div>
+        }
+
+    </div>
+
+    <div class="row mt-5">
+        <div class="col-12 text-center">
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button type="submit" class="btn btn-outline-danger">
+                    <i class="bi bi-box-arrow-right"></i> Logout
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

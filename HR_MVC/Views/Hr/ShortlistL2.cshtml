@@ -1,0 +1,181 @@
+﻿@model List<HR_MVC.Models.JobApplicationViewModel>
+@{
+    ViewData["Title"] = "Shortlist L2 - Managerial Round";
+}
+
+<div class="container mt-5">
+    <h2>Shortlist L2 (Managerial Round)</h2>
+    <table id="table" class="table table-bordered align-middle mt-3">
+        <thead class="table-dark">
+            <tr>
+                <th>Name</th>
+                <th>Assign Interviewer</th>
+                <th>L2 Feedback</th>
+                <th style="min-width: 280px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr id="row-@item.Id">
+                    <td>
+                        <div class="fw-bold">@item.Name</div>
+                        <small class="text-muted">@item.Email</small>
+                    </td>
+
+                    <td>
+                        <select class="form-select form-select-sm" id="interviewer-@item.Id"
+                                @(User.IsInRole("HR") && item.Status != "L2 Scheduled" ? "" : "disabled")>
+                            <option value="" selected disabled>Select Manager</option>
+                            <option value="Project Manager">Project Manager</option>
+                            <option value="Team Leader">Team Leader</option>
+                        </select>
+
+                        @if (item.Status == "L2 Scheduled")
+                        {
+                            <div class="mt-1"><span class="badge bg-secondary">Scheduled</span></div>
+                        }
+                    </td>
+
+                    <td class="text-center">
+                        @if (item.L2Rating == "Pending")
+                        {
+                            <span class="text-muted fst-italic">Waiting...</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-primary fs-6">@item.L2Rating</span>
+                        }
+                    </td>
+
+                    <td>
+                        @* ============================================= *@
+                        @* 🔒 SECURITY CHECK: SCHEDULE BUTTON (HR ONLY) *@
+                        @* ============================================= *@
+                        @if (User.IsInRole("HR"))
+                        {
+                            @if (item.Status != "L2 Scheduled")
+                            {
+                                <button onclick="scheduleL2(@item.Id)" class="btn btn-primary btn-sm mb-1">
+                                    <i class="bi bi-calendar-event"></i> Schedule
+                                </button>
+                            }
+                            else
+                            {
+                                <button class="btn btn-secondary btn-sm mb-1" disabled>
+                                    <i class="bi bi-check2-all"></i> Scheduled
+                                </button>
+                            }
+                        }
+
+                        @* ============================================= *@
+                        @* 🔓 OPEN ACCESS: FEEDBACK BUTTON (HR + PM)    *@
+                        @* ============================================= *@
+                        <button onclick="giveL2Feedback(@item.Id, '@item.Name')" class="btn btn-warning btn-sm mb-1 text-dark">
+                            <i class="bi bi-star"></i> Rate
+                        </button>
+
+                        @* ============================================= *@
+                        @* 🔒 SECURITY CHECK: REJECT BUTTON (HR ONLY)   *@
+                        @* ============================================= *@
+                        @if (User.IsInRole("HR"))
+                        {
+                            <button onclick="rejectL2(@item.Id)" class="btn btn-danger btn-sm mb-1">
+                                <i class="bi bi-x"></i> Reject
+                            </button>
+                        }
+
+                        @* ============================================= *@
+                        @* 🔒 SECURITY CHECK: FINAL SELECTION (HR ONLY) *@
+                        @* ============================================= *@
+                        @if (User.IsInRole("HR") && item.L2Rating != "Pending")
+                        {
+                            <button onclick="promoteToFinal(@item.Id)" class="btn btn-success btn-sm w-100 mt-1">
+                                <i class="bi bi-trophy"></i> <b>Final Selection</b>
+                            </button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    // --- SCHEDULE L2 ---
+    async function scheduleL2(id) {
+        const dropdown = document.getElementById('interviewer-' + id);
+        const val = dropdown.value;
+        if (!val) { Swal.fire('Error', 'Select Project Manager or Team Leader', 'warning'); return; }
+
+        const confirm = await Swal.fire({ title: 'Schedule L2?', text: `Assign ${val}? Emails will be sent.`, showCancelButton: true, confirmButtonText: 'Yes' });
+        if (!confirm.isConfirmed) return;
+
+        Swal.fire({ title: 'Scheduling...', didOpen: () => Swal.showLoading() });
+
+        try {
+            const res = await fetch('/Hr/ScheduleL2Action', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ApplicantId: id, InterviewerName: val })
+            });
+
+            if (res.ok) {
+                Swal.fire('Success', 'L2 Scheduled!', 'success');
+                // Disable button
+                const row = document.getElementById('row-' + id);
+                const btn = row.querySelector('.btn-primary');
+                if(btn) { btn.disabled = true; btn.className = 'btn btn-secondary btn-sm mb-1'; btn.innerHTML = 'Scheduled'; }
+                dropdown.disabled = true;
+            } else {
+                 Swal.fire('Error', 'Failed', 'error');
+            }
+        } catch (e) { Swal.fire('Error', 'Server Error', 'error'); }
+    }
+
+    // --- FEEDBACK L2 ---
+    async function giveL2Feedback(id, name) {
+        const { value: rating } = await Swal.fire({
+            title: `L2 Feedback for ${name}`,
+            input: 'select',
+            inputOptions: { 'Excellent': 'Excellent', 'Good': 'Good', 'Average': 'Average' },
+            showCancelButton: true
+        });
+
+        if (rating) {
+            await fetch('/Hr/FeedbackL2Action', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ApplicantId: id, Rating: rating })
+            });
+            Swal.fire('Saved', 'Feedback Saved', 'success');
+        }
+    }
+
+    // --- REJECT L2 ---
+    async function rejectL2(id) {
+        const c = await Swal.fire({ title: 'Reject?', icon: 'warning', showCancelButton: true });
+        if (c.isConfirmed) {
+            await fetch('/Hr/RejectL2Action?id=' + id, { method: 'POST' });
+            document.getElementById('row-' + id).remove();
+            Swal.fire('Rejected', '', 'success');
+        }
+    }
+
+    // --- PROMOTE TO FINAL ---
+    async function promoteToFinal(id) {
+        const c = await Swal.fire({ title: 'Final Selection?', text: 'Move to Hired/Final list?', icon: 'success', showCancelButton: true });
+        if (c.isConfirmed) {
+            await fetch('/Hr/PromoteToFinalAction?id=' + id, { method: 'POST' });
+            document.getElementById('row-' + id).remove();
+            Swal.fire('Promoted!', '', 'success');
+        }
+    }
+</script>
+@section Scripts
+{
+    <script>
+        $('.table').DataTable();
+    </script>
+}

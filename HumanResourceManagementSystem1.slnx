@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="HR_API/HR_API.csproj" />
+  <Project Path="HR_MVC/HR_MVC.csproj" />
+</Solution>
